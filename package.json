@@ -1,0 +1,80 @@
+{
+  "name": "parlane",
+  "version": "0.1.0",
+  "private": true,
+  "author": "Osman Mert",
+  "license": "GPL-3.0-or-later",
+  "main": "main.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "electron": "electron .",
+    "app": "node scripts/run-app.js",
+    "dist": "next build && electron-builder --mac --dir",
+    "dist:mac": "next build && electron-builder --mac dmg --arm64",
+    "dist:win": "next build && electron-builder --win nsis --x64",
+    "postinstall": "node scripts/fix-native-perms.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.1",
+    "better-sqlite3": "^13.0.3",
+    "node-pty": "^1.1.0",
+    "tree-kill": "^1.2.2",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "electron": "^44.0.0",
+    "electron-builder": "26.17.0",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "lucide-react": "^1.37.0",
+    "next": "16.4.6",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  },
+  "build": {
+    "appId": "com.parlane.app",
+    "productName": "Parlane",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "main/**",
+      "out/**",
+      "package.json",
+      "LICENSE"
+    ],
+    "asar": false,
+    "npmRebuild": false,
+    "mac": {
+      "target": "dir",
+      "icon": "assets/parlane-icon.png",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "assets/parlane-icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    }
+  }
+}
