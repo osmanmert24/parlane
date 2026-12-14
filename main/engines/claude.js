@@ -91,7 +91,7 @@ function claudeEnv(sessionId) {
     OTEL_METRIC_EXPORT_INTERVAL: "2000",
     // Metriklerin session.id'si /clear'dan sonra CLI'ın yeni id'si olur;
     // kaynak etiketi bizim id'mizde kalır (main/otel.js önce buna bakar).
-    OTEL_RESOURCE_ATTRIBUTES: `agentorch.session_id=${sessionId}`,
+    OTEL_RESOURCE_ATTRIBUTES: `parlane.session_id=${sessionId}`,
   };
 }
 

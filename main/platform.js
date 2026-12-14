@@ -138,7 +138,7 @@ function geminiPowerShellHook(timeoutS) {
   return [
     "try {",
     "$i = New-Object IO.MemoryStream; [Console]::OpenStandardInput().CopyTo($i);",
-    `$r = Invoke-WebRequest -UseBasicParsing -TimeoutSec ${timeoutS} -Method Post -Uri $env:AGENTORCH_HOOK_URL -ContentType 'application/json' -Body $i.ToArray();`,
+    `$r = Invoke-WebRequest -UseBasicParsing -TimeoutSec ${timeoutS} -Method Post -Uri $env:PARLANE_HOOK_URL -ContentType 'application/json' -Body $i.ToArray();`,
     "$b = $r.RawContentStream.ToArray(); [Console]::OpenStandardOutput().Write($b, 0, $b.Length)",
     "} catch { [Console]::Out.Write('{}') }",
   ].join(" ");

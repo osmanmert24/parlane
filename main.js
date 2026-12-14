@@ -3,11 +3,10 @@ const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
 
-// Veri klasörü (ajanlar, ayarlar, worktree'ler). Ürün AgentOrch → Kovan
-// (2026-11-20) → Parlane (2026-12-04) adlarını aldı; o kurulumların verisi
-// "AgentOrch" klasöründe — klasör varsa aynen kullanılır (değişirse ajanlar,
-// ayarlar ve worktree'ler kaybolmuş görünür), yeni kurulum "Parlane"
-// klasörünü açar. Geliştirme sürümü ayrı klasörde kalır ("electrontest",
+// Veri klasörü (ajanlar, ayarlar, worktree'ler). Ürünün ilk, eski adlı
+// sürümlerinin verisi "AgentOrch" klasöründe — klasör varsa aynen
+// kullanılır (değişirse ajanlar, ayarlar ve worktree'ler kaybolmuş görünür),
+// yeni kurulum "Parlane" klasörünü açar. Geliştirme sürümü ayrı klasörde kalır ("electrontest",
 // 2026-12-11'e kadarki paket adı; Electron'un varsayılanıydı) — kurulu
 // sürümle karışmasın, ikisi aynı anda açılabilsin. Paket adı "parlane"
 // olunca varsayılan, harf duyarsız diskte kurulu sürümün "Parlane"

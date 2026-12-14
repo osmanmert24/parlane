@@ -286,12 +286,12 @@ function parseReviewResponse(raw, diffPaths) {
 // --- Süreç -----------------------------------------------------------------
 
 // Electron bir Claude Code oturumu içinden açıldıysa CLAUDE_CODE_*/OTEL_*
-// sızar (claude.js claudeEnv dersi); AGENTORCH_* verilmez: agy worktree'deki
+// sızar (claude.js claudeEnv dersi); PARLANE_* verilmez: agy worktree'deki
 // hook'ları -p'de de çalıştırıyor, adres yoksa yazan ajanın durumu kirlenmez.
 function reviewEnv() {
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
-    if (key.startsWith("CLAUDE_CODE_") || key.startsWith("OTEL_") || key.startsWith("AGENTORCH_") || key === "CLAUDECODE") delete env[key];
+    if (key.startsWith("CLAUDE_CODE_") || key.startsWith("OTEL_") || key.startsWith("PARLANE_") || key === "CLAUDECODE") delete env[key];
   }
   return env;
 }

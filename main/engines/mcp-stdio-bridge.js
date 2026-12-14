@@ -1,11 +1,11 @@
 // Board MCP için stdio → HTTP köprüsü (Antigravity CLI, 2026-12-01).
 // agy MCP sunucusunu sadece genel ya da eklenti mcp_config.json'undan okuyor
 // ve `url` içinde ortam değişkeni açmıyor; stdio sunucusu ise agy'nin ortamını
-// miras alıyor. Oturuma özel adres AGENTORCH_MCP_URL'den okunur, satır satır
+// miras alıyor. Oturuma özel adres PARLANE_MCP_URL'den okunur, satır satır
 // gelen JSON-RPC mesajları oraya POST edilir. Board sunucusu durumsuz ve JSON
 // cevap veriyor (main/boardmcp.js enableJsonResponse), SSE yok.
 // Electron'un Node'unda çalışır (ELECTRON_RUN_AS_NODE=1, main/engines/gemini.js).
-const url = process.env.AGENTORCH_MCP_URL;
+const url = process.env.PARLANE_MCP_URL;
 
 function write(message) {
   process.stdout.write(JSON.stringify(message) + "\n");
@@ -20,7 +20,7 @@ async function forward(line) {
   }
   const isRequest = message && message.id !== undefined && message.method;
   try {
-    if (!url) throw new Error("AGENTORCH_MCP_URL yok");
+    if (!url) throw new Error("PARLANE_MCP_URL yok");
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },

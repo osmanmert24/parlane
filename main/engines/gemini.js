@@ -21,7 +21,7 @@ const { jsonLine, reviewTrace } = require("./common");
 //   oturumumuz hook adresinden (engineHookUrl) anlaşılır.
 // - Hook'lar worktree'deki `.agents/hooks.json`'da (agy'nin proje
 //   özelleştirme kökü; klasöre güvenilince yüklenir). İçerik oturumdan
-//   oturuma değişmez, adres ortam değişkeninde (AGENTORCH_HOOK_URL).
+//   oturuma değişmez, adres ortam değişkeninde (PARLANE_HOOK_URL).
 //   `.agents/` birleştirmeye girmez (main/review.js).
 // - PreToolUse'un cevabında `decision` 1.5.29'a kadar ZORUNLU ("{}" aracı
 //   reddediyordu; 1.5.30'da "allow + normal izin" oldu). Her araçta "ask"
@@ -39,7 +39,7 @@ const { jsonLine, reviewTrace } = require("./common");
 //   zaten yazılmış oluyor; eskiden hiç hook gelmediği için sohbet donuyordu.
 // - Board MCP: agy MCP'yi sadece genel ya da eklenti mcp_config.json'undan
 //   okuyor ve `url`'de ortam değişkeni açmıyor; stdio sunucusu ortamı miras
-//   alıyor. Worktree'de bir eklenti (`.agents/agentorch-plugins/agentorch`,
+//   alıyor. Worktree'de bir eklenti (`.agents/parlane-plugins/parlane`,
 //   `.agents/plugins.json` ile kayıtlı) stdio köprüsünü
 //   (mcp-stdio-bridge.js) Electron'un Node'uyla başlatır.
 // - Onay isteği hook'u yok: onay terminalden verilir.
@@ -57,18 +57,23 @@ const capabilities = {
 };
 
 const HOOK_TIMEOUT_S = 10;
-const HOOK_NAME = "agentorch";
+const HOOK_NAME = "parlane";
 const MCP_SERVER = "agentboard";
-const PLUGIN_NAME = "agentorch";
-const PLUGINS_DIR = path.join(".agents", "agentorch-plugins");
+const PLUGIN_NAME = "parlane";
+const PLUGINS_DIR = path.join(".agents", "parlane-plugins");
+// 0.1.0'a kadar hook ve eklenti bu adlaydı. Eski worktree'de kalan kayıt
+// silinir: yoksa agy iki hook'u da çalıştırır, adressiz kalan eskisi
+// ask_question'ı reddedebilir; eklenti de board'u ikinci kez açar.
+const LEGACY_NAME = "agentorch";
+const LEGACY_PLUGINS_DIR = path.join(".agents", `${LEGACY_NAME}-plugins`);
 const QUESTION_TOOL = "ask_question";
 const BRIDGE = path.join(__dirname, "mcp-stdio-bridge.js");
 
 // Hook komutu: stdin'deki JSON'u oturumun hook adresine POST eder, cevabı
 // stdout'a yazar. Unix'te `sh -c`, Windows'ta `cmd /c` (agy belgesi).
 const HOOK_COMMAND = IS_WINDOWS
-  ? curlPost("%AGENTORCH_HOOK_URL%", HOOK_TIMEOUT_S)
-  : `curl -s -m ${HOOK_TIMEOUT_S} -X POST -H 'Content-Type: application/json' --data-binary @- "$AGENTORCH_HOOK_URL" || echo '{}'`;
+  ? curlPost("%PARLANE_HOOK_URL%", HOOK_TIMEOUT_S)
+  : `curl -s -m ${HOOK_TIMEOUT_S} -X POST -H 'Content-Type: application/json' --data-binary @- "$PARLANE_HOOK_URL" || echo '{}'`;
 
 function readJson(file) {
   try {
@@ -94,8 +99,8 @@ function writeIfChanged(file, value) {
 }
 
 // hooks.json'da her üst anahtar bir hook adı; kullanıcının kendi hook'larına
-// dokunulmaz, sadece "agentorch" yazılır (eski Lider oturumlarının
-// PreToolUse kaydı da böylece gider).
+// dokunulmaz, sadece bizimki yazılır (eski Lider oturumlarının PreToolUse
+// kaydı da böylece gider) ve eski adlı kayıt silinir.
 function writeHooks(worktreePath) {
   const file = path.join(worktreePath, ".agents", "hooks.json");
   const handler = { type: "command", command: HOOK_COMMAND, timeout: HOOK_TIMEOUT_S };
@@ -106,7 +111,9 @@ function writeHooks(worktreePath) {
     PostToolUse: [{ matcher: "*", hooks: [handler] }],
     Stop: [handler],
   };
-  writeIfChanged(file, { ...(readJson(file) ?? {}), [HOOK_NAME]: ours });
+  const current = readJson(file) ?? {};
+  delete current[LEGACY_NAME];
+  writeIfChanged(file, { ...current, [HOOK_NAME]: ours });
 }
 
 function writeBoardPlugin(worktreePath) {
@@ -116,12 +123,16 @@ function writeBoardPlugin(worktreePath) {
   writeIfChanged(path.join(dir, "mcp_config.json"), {
     mcpServers: { [MCP_SERVER]: { command: process.execPath, args: [BRIDGE], env: { ELECTRON_RUN_AS_NODE: "1" } } },
   });
+  fs.rmSync(path.join(worktreePath, LEGACY_PLUGINS_DIR), { recursive: true, force: true });
   const listFile = path.join(worktreePath, ".agents", "plugins.json");
   const list = readJson(listFile) ?? {};
   const entries = Array.isArray(list.entries) ? list.entries : [];
   const entryPath = PLUGINS_DIR.split(path.sep).join("/");
-  if (!entries.some((e) => e?.path === entryPath)) {
-    writeIfChanged(listFile, { ...list, entries: [...entries, { path: entryPath }] });
+  const legacyPath = LEGACY_PLUGINS_DIR.split(path.sep).join("/");
+  const kept = entries.filter((e) => e?.path !== legacyPath);
+  const has = kept.some((e) => e?.path === entryPath);
+  if (!has || kept.length !== entries.length) {
+    writeIfChanged(listFile, { ...list, entries: has ? kept : [...kept, { path: entryPath }] });
   }
 }
 
@@ -133,7 +144,7 @@ function buildSpawn({ sessionId, agent, worktree, prompt, permissionMode }) {
 
   // Board araçları onay sormaz (Claude'daki allowedTools karşılığı). Eklenti
   // sunucusu "<eklenti>_<sunucu>" adını alıyor; kural biçimi CLI'ın kendi
-  // ret mesajından: mcp(agentorch_agentboard/gorevi_tamamla) (2026-12-02).
+  // ret mesajından: mcp(parlane_agentboard/gorevi_tamamla) (2026-12-02).
   const args = ["--settings", JSON.stringify({ permissions: { allow: [`mcp(${PLUGIN_NAME}_${MCP_SERVER}/*)`] } })];
   // "Önce plan" → agy'nin plan modu. Seçilmemişse CLI'ın kendi varsayılanı.
   const mode = MODE_ARG[permissionMode ?? agent.permissionMode];
@@ -144,8 +155,8 @@ function buildSpawn({ sessionId, agent, worktree, prompt, permissionMode }) {
 
   const env = {
     ...process.env,
-    AGENTORCH_HOOK_URL: engineHookUrl("gemini", sessionId),
-    AGENTORCH_MCP_URL: buildMcpConfig(sessionId).mcpServers[MCP_SERVER].url,
+    PARLANE_HOOK_URL: engineHookUrl("gemini", sessionId),
+    PARLANE_MCP_URL: buildMcpConfig(sessionId).mcpServers[MCP_SERVER].url,
   };
   return { cmd: "agy", args, env };
 }
@@ -155,7 +166,7 @@ function filePath(args) {
 }
 
 // Board aracı: gerçek oturumda (2026-12-02) `call_mcp_tool`, argümanlarda
-// ServerName "agentorch_agentboard" + ToolName. Düz ad (…agentboard_x) da tanınır.
+// ServerName "parlane_agentboard" + ToolName. Düz ad (…agentboard_x) da tanınır.
 function boardTool(name, args) {
   const candidates = [name, args.ToolName, args.toolName, args.tool_name, args.Name, args.name].filter((v) => typeof v === "string");
   const server = [args.ServerName, args.serverName, args.server_name].find((v) => typeof v === "string");
@@ -355,7 +366,7 @@ function listModels() {
 //   kabuk komutu ve worktree'ye yazma `permissions.deny` ile kapalı (headless'ta
 //   izin isteyen her şey zaten reddediliyor).
 // - Worktree'deki `.agents/hooks.json` -p'de de ÇALIŞIYOR (spike'ta SessionStart
-//   ve Stop tetiklendi): hook adresi (AGENTORCH_HOOK_URL) inceleyiciye verilmez,
+//   ve Stop tetiklendi): hook adresi (PARLANE_HOOK_URL) inceleyiciye verilmez,
 //   curl boş adrese gider, yazan ajanın canlı durumu kirlenmez (aireview.js ortamı).
 // - Oturum kaydını kapatan bayrak yok: biten konuşma kimliğiyle silinir
 //   (`agy conversations clean -y <id>`, spike'ta doğrulandı).
@@ -410,7 +421,7 @@ function buildReviewCommand({ worktreePath, schemaJson, model, effort, timeoutMs
 // Açık oturumda model geçişi (main.js applyModelToSession, 2026-12-04).
 // `/model <kimlik>` modeli değiştirir ve agy'nin genel varsayılanı olarak da
 // kaydeder (agy changelog; Claude'daki gibi, kabul edildi). Spike (agy
-// 1.5.24, Kovan'ın yazma biçimi: metin, 500 ms, Enter): "Model set to Gemini
+// 1.5.24, uygulamanın yazma biçimi: metin, 500 ms, Enter): "Model set to Gemini
 // 4 Neon (Low)", alt çubuk "Neon · low". Efor modelin kimliğinde → /effort
 // yazılmaz. "Varsayılan"a dönüşün komutu yok (null): o seçim yeni oturumda.
 function liveModelCommand(model) {

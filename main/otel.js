@@ -38,7 +38,7 @@ function handleMetricsPayload(payload) {
   for (const rm of payload.resourceMetrics || []) {
     // 2026-12-04: /clear ve /resume sonrası session.id CLI'ın yeni id'si olur;
     // spawn'da verilen kaynak etiketi (main/engines/claude.js) bizimkinde kalır.
-    const ours = attr(rm.resource, "agentorch.session_id");
+    const ours = attr(rm.resource, "parlane.session_id");
     for (const sm of rm.scopeMetrics || []) {
       for (const m of sm.metrics || []) {
         if (m.name !== "claude_code.cost.usage" && m.name !== "claude_code.token.usage") continue;
