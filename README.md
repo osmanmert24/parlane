@@ -1,74 +1,76 @@
 # Parlane
 
-Yapay zekâ kodlama ajanlarını (Claude Code, Codex, Gemini/Antigravity) bir
-ekip gibi yöneten masaüstü uygulaması. Her ajan kendi git çalışma kopyasında
-(worktree) paralel çalışır; hiçbir değişiklik senin onayın olmadan ana koda
-girmez. Electron + Next.js (statik dışa aktarım), macOS ve Windows.
+A desktop app that manages AI coding agents (Claude Code, Codex,
+Gemini/Antigravity) as a team. Each agent works in parallel in its own git
+worktree; no change reaches your main code without your approval.
+Electron + Next.js (static export), macOS and Windows.
 
-## macOS'a kurulum
+## Installing on macOS
 
-`Parlane-<sürüm>-arm64.dmg` dosyasını aç, Parlane'i `Applications` klasörüne
-sürükle. Şimdilik yalnızca Apple Silicon (M1 ve sonrası) için paket var.
+Open `Parlane-<version>-arm64.dmg` and drag Parlane into `Applications`.
+Packages are currently available for Apple Silicon (M1 and later) only.
 
-Uygulama Apple tarafından imzalanmadı (notarize değil), bu yüzden ilk açılışta
-macOS engeller:
+The app is not signed by Apple (not notarized), so macOS blocks it on first
+launch:
 
-1. Parlane'i bir kez açmayı dene, uyarıyı kapat.
-2. Sistem Ayarları → Gizlilik ve Güvenlik → en altta "Parlane engellendi" →
-   **Yine de Aç**.
-3. "Hasarlı, çöp kutusuna taşıyın" uyarısı çıkarsa Terminal'de:
+1. Try to open Parlane once, then close the warning.
+2. System Settings → Privacy & Security → at the bottom, "Parlane was blocked"
+   → **Open Anyway**.
+3. If you see "Parlane is damaged and can't be opened. You should move it to
+   the Trash", run this in Terminal:
    `xattr -cr /Applications/Parlane.app`
 
-**Gerekenler:** Git (yoksa Terminal'de `xcode-select --install`), Claude Code;
-isteğe bağlı Codex ve Antigravity (`agy`).
+**Requirements:** Git (if missing, run `xcode-select --install` in Terminal),
+Claude Code; optionally Codex and Antigravity (`agy`).
 
-## Windows'a kurulum
+## Installing on Windows
 
-`Parlane-Setup-<sürüm>.exe` dosyasını çalıştır.
+Run `Parlane-Setup-<version>.exe`.
 
-Kurulum imzasız, bu yüzden Windows "Windows PC'nizi korudu" uyarısı gösterir:
-**Ek bilgi → Yine de çalıştır**.
+The installer is unsigned, so Windows shows a "Windows protected your PC"
+warning: **More info → Run anyway**.
 
-**Gerekenler:** Node.js, Git for Windows (Claude Code da Git Bash istiyor),
-Claude Code; isteğe bağlı Codex ve Antigravity (`agy`).
+**Requirements:** Node.js, Git for Windows (Claude Code also needs Git Bash),
+Claude Code; optionally Codex and Antigravity (`agy`).
 
-## Veri nerede
+## Where data is stored
 
 | | macOS | Windows |
 |---|---|---|
-| Ajanlar, ayarlar (`app.db`) | `~/Library/Application Support/Parlane` | `%APPDATA%\Parlane` |
-| Çalışma kopyaları | aynı klasörde `worktrees/` | `%LOCALAPPDATA%\Parlane\worktrees` |
+| Agents, settings (`app.db`) | `~/Library/Application Support/Parlane` | `%APPDATA%\Parlane` |
+| Worktrees | `worktrees/` in the same folder | `%LOCALAPPDATA%\Parlane\worktrees` |
 
-Geliştirme sürümü (`npm run app`) ayrı bir veri klasörü kullanır, kurulu
-sürümle karışmaz.
+The development build (`npm run app`) uses a separate data folder, so it
+doesn't mix with the installed app.
 
-## Geliştirme
+## Development
 
 ```bash
 npm install
-npm run app        # Next dev sunucusu + Electron
-npx tsc --noEmit   # tip kontrolü
+npm run app        # Next dev server + Electron
+npx tsc --noEmit   # type check
 npm run lint
 ```
 
-## Paket alma
+## Packaging
 
 ```bash
-npm run dist       # macOS .app (dist/mac-*), yerel kurulum için
-npm run dist:mac   # macOS dağıtım paketi (.dmg, arm64, ad-hoc imzalı)
-npm run dist:win   # Windows kurulumu (NSIS, x64) — macOS'tan da alınabilir
+npm run dist       # macOS .app (dist/mac-*), for local install
+npm run dist:mac   # macOS distribution package (.dmg, arm64, ad-hoc signed)
+npm run dist:win   # Windows installer (NSIS, x64) — can be built on macOS too
 ```
 
-Kodda geçen "Kısıt #1…#8" kuralları [`MIMARI.md`](MIMARI.md) dosyasında.
+The "Kısıt #1…#8" (constraint) rules referenced in the code are described in
+[`MIMARI.md`](MIMARI.md) (in Turkish).
 
-## Lisans
+## License
 
 Copyright (C) 2026 Osman Mert
 
-Parlane özgür bir yazılımdır: GNU Genel Kamu Lisansı'nın (GPL) 3. sürümü ya da
-(tercihine göre) daha sonraki bir sürümü şartlarıyla dağıtabilir ve
-değiştirebilirsin. Hiçbir garanti verilmez. Lisans metninin tamamı
-[`LICENSE`](LICENSE) dosyasında.
+Parlane is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License, version 3 or (at your option) any
+later version. It comes with no warranty. The full license text is in
+[`LICENSE`](LICENSE).
 
-"Parlane" adı ve logosu lisansa dahil değildir; değiştirilmiş sürümleri bu
-adla dağıtma.
+The name "Parlane" and its logo are not covered by the license; do not
+distribute modified versions under this name.
